@@ -6,7 +6,7 @@ def cluster_articles(embeddings):
   embeddings = np.array(embeddings)
 
   clustering = DBSCAN(
-      eps=0.30,
+      eps=0.35,
       min_samples=2,
       metric="cosine"
   )
