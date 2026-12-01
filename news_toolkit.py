@@ -54,7 +54,7 @@ class NewsToolkit(Toolkit):
             **kwargs
         )
 
-    def collect_all_news(self):
+    def collect_all_news(self, **kwargs):
         """
         Collect news from both NewsAPI and RSS feeds.
         Return combined collection statistics.
