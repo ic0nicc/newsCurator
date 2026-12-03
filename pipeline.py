@@ -2,12 +2,17 @@
 import numpy as np
 import json
 from pathlib import Path
+
 from collector import app
 from database import db
 from article_db import get_all_articles
+
 from embeddings import generate_embeddings
 from clustering import cluster_articles
 from summarization import summarize_cluster
+
+from semantic_chunking import run_semantic_chunking
+from vector_store import store_chunks
 
 
 def run_curation_pipeline():
@@ -24,7 +29,31 @@ def run_curation_pipeline():
                 "message": "No articles available for processing."
             }
 
-        print("\nStep 1: Generating embeddings...")
+
+        print("\nStep 1: Converting articles into LangChain documents...")
+
+        chunks = run_semantic_chunking()
+
+        if not chunks:
+            raise RuntimeError(
+                "Semantic chunking failed. No chunks generated."
+            )
+
+        print("\nTotal semantic chunks:", len(chunks))
+
+
+        print("\nStep 2: Storing chunks in ChromaDB...")
+
+        stored_chunks = store_chunks(chunks)
+
+        if stored_chunks == 0:
+            raise RuntimeError(
+                "No chunks were stored in the vector database."
+            )
+
+        print("Chunks stored successfully:", stored_chunks)
+
+        print("\nStep 3: Generating article embeddings...")
 
         missing_embeddings = [
             article for article in articles
@@ -37,9 +66,11 @@ def run_curation_pipeline():
         articles = get_all_articles()
 
         if any(article.embedding is None for article in articles):
-            raise RuntimeError("Some articles are missing embeddings.")
+            raise RuntimeError(
+                "Some articles are missing embeddings."
+            )
 
-        print("\nStep 2: Clustering articles...")
+        print("\nStep 4: Clustering articles...")
 
         embeddings = np.asarray(
             [article.embedding for article in articles],
@@ -64,7 +95,8 @@ def run_curation_pipeline():
         print("Total clusters:", len(normal_clusters))
         print("Independent articles:", independent_articles)
 
-        print("\nStep 3: Generating summaries...")
+
+        print("\nStep 5: Generating summaries...")
 
         curated_stories = []
 
@@ -96,19 +128,27 @@ def run_curation_pipeline():
                 curated_stories.append(result)
 
         print("\nNews curation completed.")
-        
+
         result = {
             "status": "success",
             "total_articles": len(articles),
+            "total_chunks_stored": stored_chunks,
             "total_clusters": len(normal_clusters),
             "independent_articles": independent_articles,
             "total_stories": len(curated_stories),
             "stories": curated_stories
         }
 
-        digest_path = Path(__file__).with_name("daily_digest.json")
+        digest_path = Path(__file__).with_name(
+            "daily_digest.json"
+        )
 
         with open(digest_path, "w", encoding="utf-8") as file:
-            json.dump(result, file, ensure_ascii=False, indent=4)
+            json.dump(
+                result,
+                file,
+                ensure_ascii=False,
+                indent=4
+            )
 
         return result
