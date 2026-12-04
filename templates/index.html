@@ -148,5 +148,37 @@
         <p>Daily News Curator | Powered by AI</p>
     </footer>
 
+
+    <div class="chatbot-widget">
+        <button class="chatbot-toggle" id="chatbot-toggle" type="button" aria-label="Open news chatbot" aria-expanded="false">
+            <span class="chatbot-toggle-icon">✦</span>
+            <span>Ask News AI</span>
+        </button>
+
+        <section class="chatbot-panel" id="chatbot-panel" aria-label="News chatbot" hidden>
+            <div class="chatbot-header">
+                <div>
+                    <h2>News Assistant</h2>
+                    <p>Ask questions about the collected news</p>
+                </div>
+                <button class="chatbot-close" id="chatbot-close" type="button" aria-label="Close chatbot">&times;</button>
+            </div>
+
+            <div class="chatbot-messages" id="chatbot-messages" aria-live="polite">
+                <div class="chat-message bot-message">
+                    <p>Hello! Ask me about the latest news in the Daily News Curator.</p>
+                </div>
+            </div>
+
+            <form class="chatbot-form" id="chatbot-form">
+                <input id="chatbot-input" type="text" placeholder="Ask a news question..." maxlength="1000" autocomplete="off" aria-label="Your question" required>
+                <button id="chatbot-send" type="submit" aria-label="Send message">Send</button>
+            </form>
+            <p class="chatbot-note">Answers are based on news available in the system.</p>
+        </section>
+    </div>
+
+    <script src="{{ url_for('static', filename='chatbot.js') }}"></script>
+
 </body>
 </html>

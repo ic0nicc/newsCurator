@@ -17,3 +17,8 @@ sentence-transformers
 transformers
 torch
 sentencepiece
+chromadb
+langchain-core
+langchain-experimental
+langchain-huggingface
+langchain-groq

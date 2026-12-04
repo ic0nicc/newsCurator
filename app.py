@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request, jsonify
 from database import db
 import models
 from article_db import get_latest_articles,get_article_by_id
@@ -45,6 +45,38 @@ def article(article_id):
         "article.html",
         article=article
     )
+
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.get_json(silent=True) or {}
+    message = (data.get("message") or "").strip()
+
+    if not message:
+        return jsonify({"error": "Please enter a question."}), 400
+
+    if len(message) > 1000:
+        return jsonify({"error": "Please keep your question under 1000 characters."}), 400
+
+    try:
+        from dotenv import load_dotenv
+        import os
+
+        load_dotenv()
+
+        if not os.getenv("GROQ_API_KEY"):
+            return jsonify({"error": "The chatbot is not configured yet. Please add GROQ_API_KEY to the project's .env file."}), 503
+
+        from answer_generation import generate_output, llm
+        from vector_store import collection
+
+        answer = generate_output(message, collection, llm)
+        return jsonify({"answer": answer})
+
+    except Exception as error:
+        app.logger.exception("Chatbot request failed")
+        return jsonify({"error": "Sorry, I couldn't process that question right now. Please try again."}), 500
+
 
 if __name__ == "__main__":
     app.run(debug=True)
