@@ -11,7 +11,7 @@ from embeddings import generate_embeddings
 from clustering import cluster_articles
 from summarization import summarize_cluster
 
-from semantic_chunking import run_semantic_chunking
+from semantic_chunking import (generate_semantic_chunks, get_article_documents)
 from vector_store import store_chunks
 
 
@@ -32,7 +32,8 @@ def run_curation_pipeline():
 
         print("\nStep 1: Converting articles into LangChain documents...")
 
-        chunks = run_semantic_chunking()
+        documents=get_article_documents()
+        chunks=generate_semantic_chunks(documents)
 
         if not chunks:
             raise RuntimeError(

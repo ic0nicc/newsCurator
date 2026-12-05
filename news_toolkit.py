@@ -32,10 +32,10 @@ class NewsToolkit(Toolkit):
             **kwargs
         )
 
-    def collect_all_news(self, **kwargs):
+    def collect_all_news(self) -> dict:
         """
-        Collect news from both NewsAPI and RSS feeds.
-        Return combined collection statistics.
+        Collect news from NewsAPI and RSS feeds, save them, and run the
+        curation pipeline. Returns collection statistics and curated stories.
         """
 
         api_articles = []
@@ -43,16 +43,14 @@ class NewsToolkit(Toolkit):
         errors = []
 
         try:
-            print("Collecting news from NewsAPI...")
             api_articles = get_news()
         except Exception as e:
-            errors.append(f"NewsAPI error: {str(e)}")
+            errors.append(f"NewsAPI error: {e}")
 
         try:
-            print("Collecting news from RSS feeds...")
             rss_articles = get_rss_news()
         except Exception as e:
-            errors.append(f"RSS error: {str(e)}")
+            errors.append(f"RSS error: {e}")
 
         all_articles = api_articles + rss_articles
 
@@ -63,23 +61,35 @@ class NewsToolkit(Toolkit):
             with app.app_context():
                 db.create_all()
                 total_saved, total_skipped = save_articles(all_articles)
-
         except Exception as e:
-            errors.append(f"Database error: {str(e)}")
+            errors.append(f"Database error: {e}")
 
         processing_result = None
-
         try:
-            print("\nStarting automated processing...")
-
             from pipeline import run_curation_pipeline
-
             processing_result = run_curation_pipeline()
-
         except Exception as e:
-            errors.append(
-                f"Processing pipeline error: {str(e)}"
-            )
+            errors.append(f"Processing pipeline error: {e}")
+
+        # Compact version of the curation result for the LLM
+        curation = None
+        if processing_result:
+            stories = processing_result.get("stories", [])
+            curation = {
+                "status": processing_result.get("status"),
+                "total_articles": processing_result.get("total_articles"),
+                "total_clusters": processing_result.get("total_clusters"),
+                "independent_articles": processing_result.get("independent_articles"),
+                "total_stories": processing_result.get("total_stories"),
+                "stories": [
+                    {
+                        "summary": s["summary"],
+                        "sources": s["sources"][:3],   # cap sources per story
+                    }
+                    for s in stories[:15]               # cap number of stories
+                ],
+                "full_digest_file": "daily_digest.json",
+            }
 
         return {
             "total_collected": len(all_articles),
@@ -87,15 +97,6 @@ class NewsToolkit(Toolkit):
             "total_skipped": total_skipped,
             "news_api_count": len(api_articles),
             "rss_count": len(rss_articles),
-            "articles": [
-                {
-                    "title": article["title"],
-                    "source": article["source_name"],
-                    "category": article["category"],
-                    "url": article["url"]
-                }
-                for article in all_articles
-            ],
-            "curation": processing_result,
-            "errors": errors
+            "curation": curation,
+            "errors": errors,
         }

@@ -2,8 +2,9 @@ import chromadb
 from pathlib import Path
 
 from semantic_chunking import (
-    run_semantic_chunking,
-    embedding_model
+    generate_semantic_chunks,
+    embedding_model,
+    get_article_documents
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -97,8 +98,8 @@ def store_chunks(chunks):
 def run_and_store():
 
     print("\nStarting semantic chunking...")
-
-    chunks = run_semantic_chunking()
+    documents=get_article_documents()
+    chunks = generate_semantic_chunks(documents)
 
     if not chunks:
         print("No chunks generated.")
